@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#102a43">
+<meta name="description" content="تطبيق شخصي لتسجيل ساعات عمل سائق التاكسي وإدارة رصيد الساعات الإضافية">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Taxi Hours</title>
+<style>
+:root{--bg:#f3f6fa;--card:#fff;--ink:#172b4d;--muted:#62748a;--blue:#1769aa;--green:#138a5b;--red:#c0392b;--line:#e1e8f0;--soft:#eaf2f9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:#102a43;color:#fff;padding:22px 18px 18px;border-radius:0 0 22px 22px}
+header .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:23px;margin:0}header p{margin:6px 0 0;color:#d5e4f2;font-size:13px}
+main{max-width:760px;margin:auto;padding:14px 14px 90px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:14px 0}
+.tab{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 4px;color:var(--ink);font-size:12px}
+.tab.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.panel{display:none}.panel.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:15px;margin-bottom:12px;box-shadow:0 3px 12px #16324f08}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.metric{background:var(--soft);border-radius:13px;padding:12px}
+.metric small{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;font-size:23px;margin-top:4px;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+h2{font-size:17px;margin:0 0 12px}h3{font-size:14px;margin:0 0 9px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px}
+input,select,button{font:inherit}
+input,select{width:100%;padding:12px;border:1px solid #cbd6e2;border-radius:11px;background:#fff;color:var(--ink);min-height:45px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+button{border:0;border-radius:11px;padding:11px 14px;background:var(--blue);color:#fff;font-weight:650;cursor:pointer}
+button.secondary{background:#e8eef5;color:var(--ink)}button.danger{background:#fae9e7;color:var(--red)}button.small{font-size:12px;padding:8px 10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.note{font-size:12px;color:var(--muted);line-height:1.6}
+.result{font-size:20px;font-weight:750;color:var(--green);direction:ltr;text-align:right;margin-top:7px}
+.listitem{padding:12px 0;border-bottom:1px solid var(--line)}.listitem:last-child{border:0}
+.itemtop{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.ltr{direction:ltr;unicode-bidi:plaintext;font-variant-numeric:tabular-nums}
+.pill{background:#eaf2f9;color:#1769aa;padding:4px 8px;border-radius:20px;font-size:11px}
+.empty{text-align:center;color:var(--muted);padding:22px 8px}
+hr{border:0;border-top:1px solid var(--line);margin:13px 0}
+footer{text-align:center;color:var(--muted);font-size:11px;margin:20px 0}
+.hidden{display:none!important}
+@media(min-width:600px){.grid{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="top"><div><h1>🚕 Taxi Hours</h1><p>دفتر ساعات العمل والرصيد الإضافي</p></div><span class="pill" style="background:#244866;color:#fff">نسخة شخصية</span></div></header>
+<main>
+<div class="tabs">
+<button class="tab active" data-tab="home">الرئيسية</button>
+<button class="tab" data-tab="add">إضافة دوام</button>
+<button class="tab" data-tab="records">السجل</button>
+<button class="tab" data-tab="settings">الإعدادات</button>
+</div>
+
+<section id="home" class="panel active">
+<div class="card">
+<div class="itemtop"><h2>ملخص الشهر</h2><input id="dashMonth" type="month" style="width:auto;min-width:145px"></div>
+<div class="grid">
+<div class="metric"><small>ساعات العمل الصافية</small><strong id="mWorked">00:00</strong></div>
+<div class="metric"><small>المتبقي من الحد الشهري</small><strong id="mRemaining">43:00</strong></div>
+<div class="metric"><small>زيادة هذا الشهر</small><strong id="mExtra">00:00</strong></div>
+<div class="metric"><small>الرصيد المرحّل بعد الدفع</small><strong id="mClosing">00:00</strong></div>
+</div>
+<hr>
+<div class="row">
+<div><small class="note">الرصيد الافتتاحي</small><div class="result" id="mOpening">00:00</div></div>
+<div><small class="note">الساعات المدفوعة</small><div class="result" id="mPaid">00:00</div></div>
+</div>
+<p class="note" id="monthExplain"></p>
+</div>
+<div class="card">
+<h2>إغلاق الشهر / تسجيل الدفعة</h2>
+<label for="paidHours">عدد الساعات التي دُفعت لك هذا الشهر</label>
+<input id="paidHours" type="text" inputmode="decimal" placeholder="مثال: 8 أو 08:30">
+<p class="note">يمكنك إدخال عدد عشري مثل 8.5 أو صيغة ساعات:دقائق مثل 08:30. يمكنك تعديل الرقم لاحقاً؛ الرصيد يعاد حسابه تلقائياً.</p>
+<button id="savePaid" style="width:100%">حفظ الساعات المدفوعة</button>
+</div>
+<div class="card">
+<div class="itemtop"><h2>آخر أيام العمل</h2><button class="small secondary" id="goRecords">عرض الكل</button></div>
+<div id="recentList"></div>
+</div>
+</section>
+
+<section id="add" class="panel">
+<div class="card">
+<h2 id="formTitle">تسجيل يوم عمل</h2>
+<input id="editId" type="hidden">
+<label for="workDate">تاريخ العمل</label><input id="workDate" type="date">
+<div class="row">
+<div><label for="startTime">بداية الدوام</label><input id="startTime" type="time" value="08:00"></div>
+<div><label for="endTime">نهاية الدوام</label><input id="endTime" type="time" value="16:00"></div>
+</div>
+<label for="breakTime">مدة الاستراحة (اتركها 00:00 إذا لم تأخذ استراحة)</label><input id="breakTime" type="text" inputmode="decimal" value="00:00" placeholder="00:30 أو 0.5">
+<label for="memo">ملاحظة (اختياري)</label><input id="memo" type="text" maxlength="120" placeholder="مثلاً: وردية مسائية">
+<div class="metric" style="margin-top:12px"><small>صافي ساعات العمل المحسوبة</small><strong id="dailyPreview">08:00</strong></div>
+<div class="actions"><button id="saveWork" style="flex:1">حفظ الدوام</button><button id="cancelEdit" class="secondary hidden">إلغاء التعديل</button></div>
+<p class="note">إذا انتهى دوامك بعد منتصف الليل، أدخل وقت النهاية المعتاد (مثلاً 02:00) وسيحسب التطبيق تلقائياً أنه في اليوم التالي.</p>
+</div>
+</section>
+
+<section id="records" class="panel">
+<div class="card">
+<div class="itemtop"><h2>سجل الدوام</h2><input id="recordMonth" type="month" style="width:auto;min-width:145px"></div>
+<div id="recordsList"></div>
+</div>
+</section>
+
+<section id="settings" class="panel">
+<div class="card">
+<h2>إعدادات الحساب</h2>
+<label for="monthlyLimit">الحد الشهري (ساعات)</label><input id="monthlyLimit" type="number" min="0" step="0.25" value="43">
+<p class="note">القيمة الافتراضية 43 ساعة. تغييرها يؤثر على الحسابات الشهرية وفق الحد الجديد.</p>
+<button id="saveSettings" style="width:100%">حفظ الإعدادات</button>
+</div>
+<div class="card">
+<h2>النسخ الاحتياطي</h2>
+<p class="note">صدّر ملف JSON للاحتفاظ بنسخة من كل سجلاتك وإعداداتك. احتفظ بالملف في مكان آمن. الاستعادة تستبدل البيانات الحالية بالكامل.</p>
+<div class="actions"><button id="exportBtn" style="flex:1">تصدير نسخة احتياطية</button><button id="importBtn" class="secondary" style="flex:1">استعادة نسخة</button></div>
+<input id="importFile" type="file" accept="application/json,.json" class="hidden">
+</div>
+<div class="card">
+<h2>معلومات مهمة</h2>
+<p class="note">البيانات محفوظة على هذا الجهاز والمتصفح. حذف بيانات المتصفح أو التطبيق قد يؤدي إلى فقدانها؛ صدّر نسخة احتياطية بانتظام. لا توجد مزامنة تلقائية بين الأجهزة في هذه النسخة.</p>
+<button id="installBtn" class="secondary hidden" style="width:100%">تثبيت Taxi Hours</button>
+</div>
+</section>
+<footer>Taxi Hours · بياناتك تبقى على جهازك</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const DBKEY='taxiHoursDataV1';
+const now=new Date();
+const monthKey=d=>d.slice(0,7);
+const today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+const thisMonth=today.slice(0,7);
+let data=loadData(), deferredInstall=null;
+function loadData(){try{const x=JSON.parse(localStorage.getItem(DBKEY));if(x&&Array.isArray(x.records)&&x.payments)return x}catch(e){}return {version:1,limit:43,records:[],payments:{}}}
+function persist(){localStorage.setItem(DBKEY,JSON.stringify(data));renderAll()}
+function parseDuration(v){
+ v=(v||'').trim();if(!v)return 0;
+ if(v.includes(':')){let p=v.split(':');if(p.length!==2)throw Error('صيغة المدة غير صحيحة');let h=Number(p[0]),m=Number(p[1]);if(!Number.isFinite(h)||!Number.isFinite(m)||h<0||m<0||m>=60)throw Error('اكتب المدة مثل 01:30');return Math.round(h*60+m)}
+ let n=Number(v.replace(',','.'));if(!Number.isFinite(n)||n<0)throw Error('أدخل عدداً صحيحاً أو عشرياً');return Math.round(n*60)
+}
+function fmt(n){n=Math.round(n||0);let sign=n<0?'-':'';n=Math.abs(n);return sign+String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
+function shiftMinutes(r){let [sh,sm]=r.start.split(':').map(Number),[eh,em]=r.end.split(':').map(Number);let a=sh*60+sm,b=eh*60+em;if(b<=a)b+=1440;return Math.max(0,b-a-r.breakMin)}
+function totalForMonth(m){return data.records.filter(r=>r.date.slice(0,7)===m).reduce((s,r)=>s+shiftMinutes(r),0)}
+function monthKeys(until){let keys=new Set([...Object.keys(data.payments),...data.records.map(r=>r.date.slice(0,7))]);keys.add(until);return [...keys].filter(k=>k<=until).sort()}
+function calcMonth(m){
+ let opening=0, keys=monthKeys(m);
+ for(const k of keys){let worked=totalForMonth(k),extra=Math.max(0,worked-Math.round(data.limit*60)),paid=data.payments[k]||0,closing=opening+extra-paid;
+  if(k===m)return {worked,opening,extra,paid,closing,remaining:Math.max(0,Math.round(data.limit*60)-worked)};
+  opening=closing;
+ }
+ return {worked:totalForMonth(m),opening,extra:0,paid:data.payments[m]||0,closing:opening-(data.payments[m]||0),remaining:Math.max(0,Math.round(data.limit*60)-totalForMonth(m))};
+}
+function activeTab(name){document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===name));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===name))}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>activeTab(b.dataset.tab));
+function preview(){try{let fake={start:$('startTime').value,end:$('endTime').value,breakMin:parseDuration($('breakTime').value)};$('dailyPreview').textContent=fmt(shiftMinutes(fake))}catch(e){$('dailyPreview').textContent='—'}}
+['startTime','endTime','breakTime'].forEach(id=>$(id).addEventListener('input',preview));
+function clearForm(){$('editId').value='';$('formTitle').textContent='تسجيل يوم عمل';$('workDate').value=today;$('startTime').value='08:00';$('endTime').value='16:00';$('breakTime').value='00:00';$('memo').value='';$('cancelEdit').classList.add('hidden');preview()}
+function saveRecord(){
+ try{
+  let date=$('workDate').value,start=$('startTime').value,end=$('endTime').value,breakMin=parseDuration($('breakTime').value);
+  if(!date||!start||!end)throw Error('أكمل التاريخ ووقت البداية والنهاية');
+  if(breakMin>24*60)throw Error('مدة الاستراحة طويلة جداً');
+  let r={id:$('editId').value||String(Date.now())+Math.random().toString(16).slice(2),date,start,end,breakMin,memo:$('memo').value.trim()};
+  if(shiftMinutes(r)<=0)throw Error('صافي ساعات العمل يجب أن يكون أكبر من صفر');
+  let idx=data.records.findIndex(x=>x.id===r.id);if(idx>=0)data.records[idx]=r;else data.records.push(r);
+  data.records.sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  let m=date.slice(0,7);$('dashMonth').value=m;$('recordMonth').value=m;clearForm();persist();activeTab('home');alert('تم حفظ الدوام');
+ }catch(e){alert(e.message)}
+}
+$('saveWork').onclick=saveRecord;$('cancelEdit').onclick=clearForm;
+function editRecord(id){let r=data.records.find(x=>x.id===id);if(!r)return;activeTab('add');$('editId').value=r.id;$('formTitle').textContent='تعديل يوم العمل';$('workDate').value=r.date;$('startTime').value=r.start;$('endTime').value=r.end;$('breakTime').value=fmt(r.breakMin);$('memo').value=r.memo||'';$('cancelEdit').classList.remove('hidden');preview()}
+function deleteRecord(id){if(!confirm('هل تريد حذف سجل هذا اليوم؟'))return;data.records=data.records.filter(r=>r.id!==id);persist()}
+function renderRecords(m,target,limit=0){
+ let arr=data.records.filter(r=>r.date.slice(0,7)===m).sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start));
+ if(limit)arr=arr.slice(0,limit);
+ if(!arr.length){$(target).innerHTML='<div class="empty">لا توجد سجلات لهذا الشهر بعد.</div>';return}
+ $(target).innerHTML=arr.map(r=>`<div class="listitem"><div class="itemtop"><b>${r.date}</b><span class="pill ltr">${fmt(shiftMinutes(r))}</span></div><div class="note">بداية ${r.start} · نهاية ${r.end} · استراحة ${fmt(r.breakMin)}${r.memo?' · '+esc(r.memo):''}</div><div class="actions"><button class="small secondary" onclick="editRecord('${r.id}')">تعديل</button><button class="small danger" onclick="deleteRecord('${r.id}')">حذف</button></div></div>`).join('');
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderHome(){
+ let m=$('dashMonth').value||thisMonth,c=calcMonth(m);
+ $('mWorked').textContent=fmt(c.worked);$('mRemaining').textContent=fmt(c.remaining);$('mExtra').textContent=fmt(c.extra);$('mOpening').textContent=fmt(c.opening);$('mPaid').textContent=fmt(c.paid);$('mClosing').textContent=fmt(c.closing);
+ $('mClosing').style.color=c.closing<0?'var(--red)':'var(--green)';
+ $('monthExplain').textContent=c.closing<0?'تنبيه: الساعات المدفوعة أكبر من الرصيد المتاح؛ لذلك يظهر رصيد سالب مرحّل.':`الزيادة تضاف إلى الرصيد الافتتاحي، ثم تُخصم الساعات المدفوعة.`;
+ $('paidHours').value=c.paid?fmt(c.paid):'';
+ renderRecords(m,'recentList',4);
+}
+function renderAll(){renderHome();renderRecords($('recordMonth').value||thisMonth,'recordsList');$('monthlyLimit').value=data.limit}
+$('dashMonth').value=thisMonth;$('recordMonth').value=thisMonth;$('workDate').value=today;
+$('dashMonth').onchange=renderAll;$('recordMonth').onchange=()=>renderRecords($('recordMonth').value,'recordsList');
+$('goRecords').onclick=()=>activeTab('records');
+$('savePaid').onclick=()=>{try{let m=$('dashMonth').value;if(!m)throw Error('اختر الشهر');let p=parseDuration($('paidHours').value);data.payments[m]=p;persist();alert('تم حفظ الساعات المدفوعة وإعادة حساب الرصيد')}catch(e){alert(e.message)}};
+$('saveSettings').onclick=()=>{let n=Number($('monthlyLimit').value);if(!Number.isFinite(n)||n<0||n>744){alert('أدخل حداً شهرياً صحيحاً بين 0 و744');return}data.limit=n;persist();alert('تم حفظ الحد الشهري')};
+$('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='taxi-hours-backup-'+today+'.json';a.click();URL.revokeObjectURL(url)};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!x||!Array.isArray(x.records)||!x.payments||typeof x.limit!=='number')throw Error('ملف النسخة الاحتياطية غير صالح');if(!confirm('سيتم استبدال جميع البيانات الحالية. هل تريد المتابعة؟'))return;data=x;persist();alert('تمت استعادة النسخة الاحتياطية')}catch(err){alert(err.message)}e.target.value=''};
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('installBtn').classList.remove('hidden')});
+$('installBtn').onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$('installBtn').classList.add('hidden')};
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+renderAll();preview();
+</script>
+</body></html>
